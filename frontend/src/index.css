@@ -27,8 +27,10 @@
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
+  overflow-x: hidden;
   font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background-color: var(--bg);
   color: var(--text);
@@ -1056,15 +1058,50 @@ body {
 }
 
 /* Tablet & Mobile */
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .filter-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sort-control {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .sort-control select {
+    flex: 1;
+    max-width: 280px;
   }
 }
 
 @media (max-width: 680px) {
+  .container {
+    padding: 0 0.85rem;
+  }
+
   .dataset-pill {
     display: none;
+  }
+
+  .search-input,
+  .filter-field select,
+  .filter-field input,
+  .multi-select-trigger,
+  .sort-control select {
+    font-size: 16px;
+  }
+
+  .filter-field select,
+  .filter-field input,
+  .multi-select-trigger,
+  .sort-control select {
+    min-height: 40px;
+  }
+
+  .multi-select-menu {
+    width: 100%;
+    min-width: 0;
   }
 
   .filter-mobile-bar {
@@ -1084,8 +1121,26 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .status-filter-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .sort-control select {
+    max-width: none;
+  }
+
   .desktop-only {
     display: none;
+  }
+
+  .card-header {
+    flex-wrap: wrap;
+  }
+
+  .cin-value {
+    word-break: break-all;
   }
 
   .card-meta-grid {
@@ -1097,11 +1152,30 @@ body {
     margin-left: 0;
   }
 
+  .state-box {
+    padding: 1.25rem 1rem;
+  }
+
   .initial-hints {
     grid-template-columns: 1fr;
   }
 
   .pagination {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .page-btn {
+    min-height: 38px;
+  }
+}
+
+@media (max-width: 420px) {
+  .company-card {
+    padding: 0.9rem;
+  }
+
+  .recovery-callout {
     flex-direction: column;
     align-items: flex-start;
   }

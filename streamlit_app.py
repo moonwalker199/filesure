@@ -73,6 +73,50 @@ st.set_page_config(
     layout="centered",
 )
 
+st.markdown(
+    """
+    <style>
+      .fs-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 1rem 1.1rem;
+        margin-bottom: 0.75rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      }
+      .fs-card.is-suggestion { border-style: dashed; }
+      .fs-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
+      }
+      .fs-cin {
+        font-size: 0.82rem;
+        background: #f3f4f6;
+        color: #0f172a;
+        padding: 2px 6px;
+        border-radius: 4px;
+        word-break: break-all;
+      }
+      .fs-meta-grid {
+        margin-top: 0.75rem;
+        padding-top: 0.65rem;
+        border-top: 1px solid #e5e7eb;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.6rem;
+      }
+      @media (max-width: 640px) {
+        .fs-card { padding: 0.85rem; }
+        .fs-meta-grid { grid-template-columns: 1fr; gap: 0.45rem; }
+      }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 
 @st.cache_resource
 def ensure_database_ready():
@@ -133,7 +177,7 @@ def render_company_card(company, is_suggestion=False):
     match_score = company.get("match_score")
 
     badge_css = status_badge_style(company.get("status"))
-    border_style = "border-style:dashed;" if is_suggestion else ""
+    suggestion_cls = " is-suggestion" if is_suggestion else ""
 
     old_name_html = ""
     if old_name:
@@ -159,8 +203,8 @@ def render_company_card(company, is_suggestion=False):
 
     st.markdown(
         f"""
-        <div style="background:#ffffff;border:1px solid #e5e7eb;{border_style}border-radius:8px;padding:1rem 1.1rem;margin-bottom:0.75rem;box-shadow:0 1px 2px rgba(15,23,42,0.04);">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;">
+        <div class="fs-card{suggestion_cls}">
+          <div class="fs-card-header">
             <div>
               <div style="font-weight:700;font-size:1.02rem;color:#0f172a;">{name}</div>
               {old_name_html}
@@ -169,10 +213,10 @@ def render_company_card(company, is_suggestion=False):
           </div>
           <div style="margin-top:0.55rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;">
             <span style="font-size:0.72rem;font-weight:700;color:#64748b;">CIN</span>
-            <code style="font-size:0.82rem;background:#f3f4f6;color:#0f172a;padding:2px 6px;border-radius:4px;">{cin}</code>
+            <code class="fs-cin">{cin}</code>
             {match_pill}
           </div>
-          <div style="margin-top:0.75rem;padding-top:0.65rem;border-top:1px solid #e5e7eb;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.6rem;">
+          <div class="fs-meta-grid">
             <div><div style="font-size:0.7rem;font-weight:600;color:#64748b;text-transform:uppercase;">State / RoC</div><div style="font-size:0.86rem;font-weight:500;color:#0f172a;">{state}</div></div>
             <div><div style="font-size:0.7rem;font-weight:600;color:#64748b;text-transform:uppercase;">Incorporated</div><div style="font-size:0.86rem;font-weight:500;color:#0f172a;">{inc}</div></div>
             <div><div style="font-size:0.7rem;font-weight:600;color:#64748b;text-transform:uppercase;">Paid-up Capital</div><div style="font-size:0.86rem;font-weight:500;color:#0f172a;">{capital}</div></div>
