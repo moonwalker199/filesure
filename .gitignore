@@ -4,9 +4,10 @@ node_modules/
 venv/
 env/
 
-# Build outputs
+# Build & Vite outputs
 dist/
 dist-ssr/
+.vite/
 *.local
 
 # Environment files
@@ -14,13 +15,16 @@ dist-ssr/
 .env.*
 !.env.example
 
-# Python caches
+# Python caches & tests
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+coverage/
 
-# Logs & OS files
+# Editor & OS files
+.vscode/
+.idea/
 npm-debug.log*
 .DS_Store
 Thumbs.db

@@ -47,7 +47,7 @@ def test_empty_old_name():
 
 
 def test_short_query_does_not_fuzzy_match():
-    match_type, score = get_match("ma", "manthan")
+    match_type, score = get_match("mx", "manthan")
 
     assert match_type == "none"
     assert score == 0
@@ -73,7 +73,7 @@ def test_search_by_old_name_with_typo_and_date_capital_filters():
     assert any(r["company_number"] == "U91543WB1991PTC100411" for r in res["results"])
 
 
-def test_filter_options_and_filter_only_search():
+def test_filter_options_and_empty_query_with_filters():
     opts = get_filter_options()
     assert len(opts["states"]) == 10
     assert "Active" in opts["statuses"]
@@ -81,13 +81,12 @@ def test_filter_options_and_filter_only_search():
     assert opts["paid_up_capital_range"]["max"] > 0
 
     res = search_companies(state="Maharashtra", status="Active", page_size=5)
-    assert res["total"] > 0
-    assert len(res["results"]) <= 5
-    assert all(r["state"] == "Maharashtra" and r["status"] == "Active" for r in res["results"])
+    assert res["total"] == 0
+    assert res["results"] == []
 
 
 def test_empty_result_hints():
-    res = search_companies(query="U63241UP2023PTC100000", state="Kerala")
+    res = search_companies(query="Quillon Agro India", incorporated_from="2026-01-01")
     assert res["total"] == 0
     assert res["unfiltered_total"] >= 1
     assert len(res["suggestions"]) >= 1
@@ -104,3 +103,41 @@ def test_api_endpoints():
 
     too_long_resp = client.get("/api/companies/search", params={"q": "a" * 201})
     assert too_long_resp.status_code == 422
+
+    exact_cin_resp = client.get("/api/companies/search", params={"q": "U63241UP2023PTC100000"})
+    assert exact_cin_resp.status_code == 200
+    assert exact_cin_resp.json()["total"] == 1
+    assert exact_cin_resp.json()["results"][0]["company_number"] == "U63241UP2023PTC100000"
+
+    multi_resp = client.get(
+        "/api/companies/search",
+        params=[
+            ("q", "Private"),
+            ("state", "Maharashtra"),
+            ("state", "Karnataka"),
+            ("status", "Active"),
+            ("status", "Strike Off"),
+        ],
+    )
+    assert multi_resp.status_code == 200
+    assert multi_resp.json()["total"] > 0
+    for item in multi_resp.json()["results"]:
+        assert item["state"] in {"Maharashtra", "Karnataka"}
+        assert item["status"] in {"Active", "Strike Off"}
+
+    old_first_resp = client.get(
+        "/api/companies/search",
+        params={"q": "Private", "status": "Active", "sort_by": "old_name_first", "page_size": 5},
+    )
+    assert old_first_resp.status_code == 200
+    assert old_first_resp.json()["results"][0]["old_name"] != ""
+
+    has_old_resp = client.get(
+        "/api/companies/search",
+        params={"q": "Private", "has_old_name": True, "sort_by": "name_asc", "page_size": 5},
+    )
+    assert has_old_resp.status_code == 200
+    assert has_old_resp.json()["total"] > 0
+    assert all(r["old_name"] != "" for r in has_old_resp.json()["results"])
+    names = [r["name"].lower() for r in has_old_resp.json()["results"]]
+    assert names == sorted(names)

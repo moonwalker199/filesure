@@ -1,6 +1,6 @@
 
 from datetime import date
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -22,14 +22,17 @@ def filters():
 def search(
     q: Optional[str] = Query(None, max_length=200),
 
-    state: Optional[str] = Query(None),
-    status: Optional[str] = Query(None),
+    state: Optional[List[str]] = Query(None),
+    status: Optional[List[str]] = Query(None),
 
     incorporated_from: Optional[date] = Query(None),
     incorporated_to: Optional[date] = Query(None),
 
     min_paid_up_capital: Optional[float] = Query(None, ge=0),
     max_paid_up_capital: Optional[float] = Query(None, ge=0),
+
+    has_old_name: bool = Query(False),
+    sort_by: str = Query("relevance"),
 
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=100)
@@ -49,6 +52,8 @@ def search(
             ),
             min_paid_up_capital=min_paid_up_capital,
             max_paid_up_capital=max_paid_up_capital,
+            has_old_name=has_old_name,
+            sort_by=sort_by,
             page=page,
             page_size=page_size
         )

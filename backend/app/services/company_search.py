@@ -172,6 +172,93 @@ def _score_companies(rows, query, priority, threshold=FUZZY_THRESHOLD):
     return results
 
 
+def _normalize_multi_filter(value):
+    if not value:
+        return []
+    if isinstance(value, str):
+        items = [part.strip() for part in value.split(",")]
+    else:
+        items = []
+        for entry in value:
+            items.extend(part.strip() for part in str(entry).split(","))
+    return [item for item in items if item]
+
+
+def _parse_capital_value(raw):
+    if raw is None or raw == "":
+        return 0.0
+    cleaned = str(raw).replace(",", "").replace("₹", "").replace(" ", "")
+    try:
+        return float(cleaned)
+    except ValueError:
+        return 0.0
+
+
+def _apply_sort(results, sort_by):
+    if sort_by == "old_name_first":
+        results.sort(
+            key=lambda company: (
+                1 if (company.get("old_name") or "").strip() else 0,
+                1 if company.get("matched_on") == "old_name" else 0,
+                company.get("_rank", (0, 0)),
+                company["name"].lower(),
+            ),
+            reverse=True,
+        )
+    elif sort_by == "capital_desc":
+        results.sort(
+            key=lambda company: (
+                _parse_capital_value(company.get("paid_up_capital_inr")),
+                company["name"].lower(),
+            ),
+            reverse=True,
+        )
+    elif sort_by == "capital_asc":
+        results.sort(
+            key=lambda company: (
+                _parse_capital_value(company.get("paid_up_capital_inr")),
+                company["name"].lower(),
+            )
+        )
+    elif sort_by == "incorporated_desc":
+        results.sort(
+            key=lambda company: (
+                company.get("incorporated") or "",
+                company["name"].lower(),
+            ),
+            reverse=True,
+        )
+    elif sort_by == "incorporated_asc":
+        results.sort(
+            key=lambda company: (
+                company.get("incorporated") or "9999-12-31",
+                company["name"].lower(),
+            )
+        )
+    elif sort_by == "name_asc":
+        results.sort(
+            key=lambda company: company["name"].lower()
+        )
+    elif sort_by == "name_desc":
+        results.sort(
+            key=lambda company: company["name"].lower(),
+            reverse=True,
+        )
+    elif sort_by == "status":
+        status_order = {
+            "active": 0,
+            "amalgamated": 1,
+            "strike off": 2,
+            "under liquidation": 3,
+        }
+        results.sort(
+            key=lambda company: (
+                status_order.get((company.get("status") or "").strip().lower(), 99),
+                company["name"].lower(),
+            )
+        )
+
+
 def search_companies(
     query=None,
     state=None,
@@ -180,6 +267,8 @@ def search_companies(
     incorporated_to=None,
     min_paid_up_capital=None,
     max_paid_up_capital=None,
+    has_old_name=False,
+    sort_by="relevance",
     page=1,
     page_size=25
 ):
@@ -192,17 +281,20 @@ def search_companies(
         )
 
     query = normalize(query) if query else ""
+    states = _normalize_multi_filter(state)
+    statuses = _normalize_multi_filter(status)
 
     has_filters = any([
-        bool(state and state.strip()),
-        bool(status and status.strip()),
+        bool(states),
+        bool(statuses),
         bool(incorporated_from),
         bool(incorporated_to),
         min_paid_up_capital is not None,
         max_paid_up_capital is not None,
+        bool(has_old_name),
     ])
 
-    if not query and not has_filters:
+    if not query:
         return {
             "total": 0,
             "page": page,
@@ -242,22 +334,28 @@ def search_companies(
     conditions = []
     params = []
 
-    # State filter
-    if state:
-        conditions.append("LOWER(state) = LOWER(?)")
-        params.append(state.strip())
+    # State filter (supports single or multiple states)
+    if states:
+        placeholders = ", ".join("?" for _ in states)
+        conditions.append(
+            f"LOWER(TRIM(COALESCE(state, ''))) IN ({placeholders})"
+        )
+        params.extend(item.lower() for item in states)
 
-    # Status filter
-    if status:
-        normalized_status = status.strip().lower()
-        if normalized_status == "inactive":
-            conditions.append(
-                "LOWER(TRIM(COALESCE(status, ''))) != 'active' "
-                "AND TRIM(COALESCE(status, '')) != ''"
-            )
-        else:
-            conditions.append("LOWER(TRIM(COALESCE(status, ''))) = ?")
-            params.append(normalized_status)
+    # Status filter (supports multiple statuses + Active/Inactive grouping)
+    if statuses:
+        status_clauses = []
+        for item in statuses:
+            normalized_status = item.lower()
+            if normalized_status == "inactive":
+                status_clauses.append(
+                    "(LOWER(TRIM(COALESCE(status, ''))) != 'active' "
+                    "AND TRIM(COALESCE(status, '')) != '')"
+                )
+            else:
+                status_clauses.append("LOWER(TRIM(COALESCE(status, ''))) = ?")
+                params.append(normalized_status)
+        conditions.append("(" + " OR ".join(status_clauses) + ")")
 
     # Incorporation date filters.
     # Assumes incorporated is stored in YYYY-MM-DD format.
@@ -281,23 +379,39 @@ def search_companies(
         )
         params.append(max_paid_up_capital)
 
+    if has_old_name:
+        conditions.append("TRIM(COALESCE(old_name, '')) != ''")
+
     where_clause = (
         "WHERE " + " AND ".join(conditions)
         if conditions else ""
     )
 
     # Ranking priorities.
-    priority = {
-        "company_number_exact": 700,
-        "company_number_partial": 650,
-        "name_exact": 600,
-        "old_name_exact": 550,
-        "name_partial": 500,
-        "old_name_partial": 450,
-        "name_fuzzy": 400,
-        "old_name_fuzzy": 350,
-        "company_number_fuzzy": 300
-    }
+    if sort_by == "old_name_first":
+        priority = {
+            "old_name_exact": 750,
+            "old_name_partial": 720,
+            "old_name_fuzzy": 710,
+            "company_number_exact": 700,
+            "company_number_partial": 650,
+            "name_exact": 600,
+            "name_partial": 500,
+            "name_fuzzy": 400,
+            "company_number_fuzzy": 300
+        }
+    else:
+        priority = {
+            "company_number_exact": 700,
+            "company_number_partial": 650,
+            "name_exact": 600,
+            "old_name_exact": 550,
+            "name_partial": 500,
+            "old_name_partial": 450,
+            "name_fuzzy": 400,
+            "old_name_fuzzy": 350,
+            "company_number_fuzzy": 300
+        }
 
     with get_connection() as conn:
         # Retrieve records after applying filters.
@@ -312,42 +426,29 @@ def search_companies(
         ).fetchall()
 
         all_companies = None
-        if query and not companies and has_filters:
+        if not companies and has_filters:
             all_companies = conn.execute("SELECT * FROM companies").fetchall()
-        elif query and len(query) >= 3:
+        elif len(query) >= 3:
             all_companies = (
                 conn.execute("SELECT * FROM companies").fetchall()
                 if has_filters
                 else companies
             )
 
-    if not query:
-        results = []
-        for row in companies:
-            company = dict(row)
-            company["match_score"] = 100
-            company["matched_on"] = "filter"
-            company["match_type"] = "filter"
-            company.pop("company_number_search", None)
-            company.pop("name_search", None)
-            company.pop("old_name_search", None)
-            results.append(company)
-
-        total = len(results)
-        offset = (page - 1) * page_size
-        paginated_results = results[offset:offset + page_size]
-
-        return {
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-            "total_pages": (total + page_size - 1) // page_size,
-            "results": paginated_results,
-            "unfiltered_total": total,
-            "suggestions": [],
-        }
-
     results = _score_companies(companies, query, priority)
+
+    if sort_by != "relevance":
+        _apply_sort(results, sort_by)
+
+    # If an exact company number match exists, return only the exact match(es)
+    # instead of cluttering the results with fuzzy CIN matches.
+    exact_number_matches = [
+        item for item in results
+        if item.get("match_type") == "company number exact"
+    ]
+    if exact_number_matches:
+        results = exact_number_matches
+
     total = len(results)
     offset = (page - 1) * page_size
     paginated_results = results[offset:offset + page_size]
