@@ -10,10 +10,11 @@ dist-ssr/
 .vite/
 *.local
 
-# Environment files
+# Environment & secrets
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
 
 # Python caches & tests
 __pycache__/
