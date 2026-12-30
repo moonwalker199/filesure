@@ -181,30 +181,53 @@ def render_company_card(company, is_suggestion=False):
         else ""
     )
 
-    st.markdown(
-        f"""
-        <div class="fs-card{suggestion_cls}">
-          <div class="fs-card-header">
-            <div>
-              <div class="fs-company-name">{name}</div>
-              {old_name_html}
-            </div>
-            <span class="fs-status-badge" style="{badge_css}">{status}</span>
-          </div>
-          <div class="fs-cin-row">
-            <span class="fs-cin-label">CIN</span>
-            <code class="fs-cin">{cin}</code>
-            {match_pill}
-          </div>
-          <div class="fs-meta-grid">
-            <div><div class="fs-meta-dt">State / RoC</div><div class="fs-meta-dd">{state}</div></div>
-            <div><div class="fs-meta-dt">Incorporated</div><div class="fs-meta-dd">{inc}</div></div>
-            <div><div class="fs-meta-dt">Paid-up Capital</div><div class="fs-meta-dd">{capital}</div></div>
-          </div>
+    # st.markdown(
+    #     f"""
+    #     <div class="fs-card{suggestion_cls}">
+    #       <div class="fs-card-header">
+    #         <div>
+    #           <div class="fs-company-name">{name}</div>
+    #           {old_name_html}
+    #         </div>
+    #         <span class="fs-status-badge" style="{badge_css}">{status}</span>
+    #       </div>
+    #       <div class="fs-cin-row">
+    #         <span class="fs-cin-label">CIN</span>
+    #         <code class="fs-cin">{cin}</code>
+    #         {match_pill}
+    #       </div>
+    #       <div class="fs-meta-grid">
+    #         <div><div class="fs-meta-dt">State / RoC</div><div class="fs-meta-dd">{state}</div></div>
+    #         <div><div class="fs-meta-dt">Incorporated</div><div class="fs-meta-dd">{inc}</div></div>
+    #         <div><div class="fs-meta-dt">Paid-up Capital</div><div class="fs-meta-dd">{capital}</div></div>
+    #       </div>
+    #     </div>
+    #     """,
+    #     unsafe_allow_html=True,
+    # )
+    st.html(
+    f"""
+    <div class="fs-card{suggestion_cls}">
+      <div class="fs-card-header">
+        <div>
+          <div class="fs-company-name">{name}</div>
+          {old_name_html}
         </div>
-        """,
-        unsafe_allow_html=True,
-    )
+        <span class="fs-status-badge" style="{badge_css}">{status}</span>
+      </div>
+      <div class="fs-cin-row">
+        <span class="fs-cin-label">CIN</span>
+        <code class="fs-cin">{cin}</code>
+        {match_pill}
+      </div>
+      <div class="fs-meta-grid">
+        <div><div class="fs-meta-dt">State / RoC</div><div class="fs-meta-dd">{state}</div></div>
+        <div><div class="fs-meta-dt">Incorporated</div><div class="fs-meta-dd">{inc}</div></div>
+        <div><div class="fs-meta-dt">Paid-up Capital</div><div class="fs-meta-dd">{capital}</div></div>
+      </div>
+    </div>
+    """
+)
 
 
 ensure_database_ready()
