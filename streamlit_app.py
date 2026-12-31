@@ -480,14 +480,14 @@ query = st.text_input(
     label_visibility="collapsed",
 )
 
-# Try chips
-ex_cols = st.columns([0.6, 1, 1, 1.2, 1.8])
-ex_cols[0].markdown('<div style="padding-top:6px;font-size:0.8rem;color:#64748b;">Try:</div>', unsafe_allow_html=True)
-for col, example in zip(ex_cols[1:], ["Bluepeak", "mnthan", "Everline Foods", "U63241UP2023PTC100000"]):
-    if col.button(example, key=f"ex_{example}", use_container_width=True):
-        st.session_state.query = example
-        st.session_state.page = 1
-        st.rerun()
+# # Try chips
+# ex_cols = st.columns([0.6, 1, 1, 1.2, 1.8])
+# ex_cols[0].markdown('<div style="padding-top:6px;font-size:0.8rem;color:#64748b;">Try:</div>', unsafe_allow_html=True)
+# for col, example in zip(ex_cols[1:], ["Bluepeak", "mnthan", "Everline Foods", "U63241UP2023PTC100000"]):
+#     if col.button(example, key=f"ex_{example}", use_container_width=True):
+#         st.session_state.query = example
+#         st.session_state.page = 1
+#         st.rerun()
 
 if len(query) > MAX_QUERY_LENGTH:
     c_warn, c_trim = st.columns([4, 1])
